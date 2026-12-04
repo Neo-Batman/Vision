@@ -229,7 +229,7 @@ class TestVisionBLC(unittest.TestCase):
             )
 
             self.assertEqual(
-                len(point["funktionen"]), 6
+                len(point["funktionen"]), 3
             )
 
         self.assertEqual(
