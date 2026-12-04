@@ -14,6 +14,7 @@ from core.vision_catalog import VisionCatalog
 from core.vision_connector import VisionConnector
 from core.vision_ifc import VisionIFC
 from core.vision_eda import VisionEDA
+from core.vision_blc_adapter import VisionBLCAdapter
 
 
 VERSION = "0.1.0"
@@ -39,6 +40,7 @@ class VisionSystem:
         )
 
         self.eda = VisionEDA(database)
+                self.blc = VisionBLCAdapter()
 
         self.running = False
         self.closed = False
@@ -81,6 +83,8 @@ class VisionSystem:
     def _register_system_codecs(self):
 
         codecs = (
+
+            self.blc.codec(),
 
             Codec(
                 name="Vision-IFC",
