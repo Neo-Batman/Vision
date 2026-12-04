@@ -77,17 +77,22 @@ class TestVisionSystem(unittest.TestCase):
 
         self.assertEqual(
             set(status["available_codecs"]),
-            {"Vision-IFC", "Vision-EDA"}
+                        {
+                "Vision-IFC",
+                "Vision-EDA",
+                "Vision-BLC"
+            }
         )
 
-        self.assertEqual(
+                self.assertEqual(
             len(status["pending_codecs"]),
-            17
+            16
         )
 
         self.assertIn(
             "Vision-BLC",
-            status["pending_codecs"]
+            status["available_codecs"]
+        )
         )
 
         connection = self.vision.registry.compatible(
@@ -141,9 +146,10 @@ class TestVisionSystem(unittest.TestCase):
         )
 
         # Noch nicht verfuegbarer Codec
-        pending = self.vision.process(
+                pending = self.vision.process(
             "Grundbaustein",
-            ["Vision-BLC"]
+            ["Vision-CTX"]
+        )
         )
 
         self.assertFalse(
@@ -208,9 +214,9 @@ class TestVisionSystem(unittest.TestCase):
         # Verkettung kontrolliert abbrechen
         stopped = self.vision.process(
             "Grundbaustein",
-            [
+                        [
                 "Vision-IFC",
-                "Vision-BLC",
+                "Vision-CTX",
                 "Vision-EDA"
             ],
             chain=True
@@ -370,3 +376,115 @@ class TestVisionSystem(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    # 7. Vollstaendige BLC-Systemintegration
+    def test_blc_system(self):
+
+        self.vision.start()
+
+        request = {
+            "grundbaustein": "Genesis",
+            "parameter": {
+                "vorkommen": {
+                    "K1.1": 3
+                }
+            },
+            "funktionsauswahl": {
+                "K1.1": ["F1", "F2", "F3"]
+            },
+            "koordinaten": ["K1.1"],
+            "kreuzpunkte": [
+                ["K1", "K2"]
+            ]
+        }
+
+        result = self.vision.process(
+            request,
+            ["Vision-BLC"],
+            source="System-Test"
+        )
+
+        self.assertTrue(
+            result["completed"]
+        )
+
+        self.assertEqual(
+            result["summary"]["executed"],
+            1
+        )
+
+        value = result["results"][0]["value"]
+
+        self.assertEqual(
+            value["codec"],
+            "Vision-BLC"
+        )
+
+        self.assertEqual(
+            value["information_id"],
+            result["information_id"]
+        )
+
+        self.assertEqual(
+            value["structure"]["total"],
+            1555
+        )
+
+        self.assertEqual(
+            value["structure"]["functions"],
+            4662
+        )
+
+        self.assertEqual(
+            [
+                record["status"]
+                for record in value["records"]
+            ],
+            ["executed", "executed", "pending"]
+        )
+
+        self.assertFalse(
+            value["context_analysis"]
+        )
+
+        # Dauerhafte Ergebnisausgabe
+        stored = self.vision.output(
+            format="DATA",
+            codec="Vision-BLC",
+            information_id=result["information_id"]
+        )
+
+        self.assertEqual(
+            len(stored),
+            1
+        )
+
+        self.assertEqual(
+            stored[0]["id"],
+            result["stored"][0]
+        )
+
+        self.assertEqual(
+            stored[0]["payload"]["value"],
+            value
+        )
+
+        # Kontrollierter Fehler
+        invalid = self.vision.process(
+            "",
+            ["Vision-BLC"]
+        )
+
+        self.assertFalse(
+            invalid["completed"]
+        )
+
+        self.assertEqual(
+            invalid["results"][0]["status"],
+            "error"
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
+
