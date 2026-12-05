@@ -77,14 +77,14 @@ class TestVisionSystem(unittest.TestCase):
 
         self.assertEqual(
             set(status["available_codecs"]),
-                        {
+            {
                 "Vision-IFC",
                 "Vision-EDA",
                 "Vision-BLC"
             }
         )
 
-                self.assertEqual(
+        self.assertEqual(
             len(status["pending_codecs"]),
             16
         )
@@ -93,7 +93,7 @@ class TestVisionSystem(unittest.TestCase):
             "Vision-BLC",
             status["available_codecs"]
         )
-        )
+        
 
         connection = self.vision.registry.compatible(
             "Vision-IFC",
@@ -146,11 +146,11 @@ class TestVisionSystem(unittest.TestCase):
         )
 
         # Noch nicht verfuegbarer Codec
-                pending = self.vision.process(
+        pending = self.vision.process(
             "Grundbaustein",
             ["Vision-CTX"]
         )
-        )
+        
 
         self.assertFalse(
             pending["completed"]
@@ -214,7 +214,7 @@ class TestVisionSystem(unittest.TestCase):
         # Verkettung kontrolliert abbrechen
         stopped = self.vision.process(
             "Grundbaustein",
-                        [
+            [
                 "Vision-IFC",
                 "Vision-CTX",
                 "Vision-EDA"
@@ -374,8 +374,7 @@ class TestVisionSystem(unittest.TestCase):
                 )
 
 
-if __name__ == "__main__":
-    unittest.main()
+
 
     # 7. Vollstaendige BLC-Systemintegration
     def test_blc_system(self):
