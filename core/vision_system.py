@@ -39,8 +39,9 @@ class VisionSystem:
             self.registry
         )
 
-        self.eda = VisionEDA(database)
-                self.blc = VisionBLCAdapter()
+        self.eda = 
+VisionEDA(database)
+        self.blc = VisionBLCAdapter()
 
         self.running = False
         self.closed = False
