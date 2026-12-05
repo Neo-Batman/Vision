@@ -1,6 +1,7 @@
 """Taktical Vision - Vision-System / 0.1 Genesis."""
 from uuid import uuid4
 from collections import Counter
+from copy import deepcopy
 from core.vision_core import VisionCore
 from core.vision_registry import Codec, VisionRegistry
 from core.vision_catalog import VisionCatalog
@@ -76,8 +77,21 @@ class VisionSystem:
         self.eda.store({**event, "codec": "Vision-IFC", "category": "System", "session_id": self.session_id})
         return event
 
-    def process(self, value, codecs, source="manual", chain=False):
+    def _detail_records(self, results, origin_id):
+        records = []
+        for result in results:
+            if result["codec"] != "Vision-BLC" or result["status"] != "executed":
+                continue
+            for record in result["value"]["records"]:
+                records.append({**deepcopy(record), "origin_id": origin_id,
+                                "session_id": self.session_id,
+                                "record_type": "function"})
+        return records
+
+    def process(self, value, codecs, source="manual", chain=False, *, store_details=False):
         self._require_running()
+        if type(store_details) is not bool:
+            raise TypeError("store_details muss bool sein")
         information = self.connector.receive(value, source)
         self._feedback("Information empfangen.", information_id=information.id)
         if chain:
@@ -90,12 +104,17 @@ class VisionSystem:
             final = None
             completed = all(result["status"] == "executed" for result in results)
         prepared = [{**result, "origin_id": information.id, "session_id": self.session_id} for result in results]
-        identifiers = self.eda.store(prepared)
+        details = self._detail_records(results, information.id)
+        batch = prepared + (details if store_details else [])
+        saved = self.eda.store(batch)
+        identifiers = saved[:len(prepared)]
+        detail_ids = saved[len(prepared):]
         counts = dict(Counter(result["status"] for result in results))
         self._feedback("Verarbeitung beendet.", kind="success" if completed else "warning", information_id=information.id)
         return {"session_id": self.session_id, "information_id": information.id,
                 "completed": completed, "chain": chain, "results": results,
-                "summary": counts, "stored": identifiers, "final": final}
+                "summary": counts, "stored": identifiers, "final": final,
+                "stored_details": detail_ids, "display_records": details}
 
     def status(self):
         entries = self.catalog.status(self.registry)
