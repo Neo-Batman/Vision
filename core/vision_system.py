@@ -38,7 +38,6 @@ class VisionSystem:
             self.core,
             self.registry
         )
-
         self.eda = 
 VisionEDA(database)
         self.blc = VisionBLCAdapter()
